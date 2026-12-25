@@ -6,10 +6,10 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: codeberg-tiny
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Rewrite download URLs to BMCLAPI mirrors
         run: python3 scripts/rewrite_mirrors.py . _site/v1
@@ -18,8 +18,13 @@ jobs:
         run: python3 scripts/verify_mirrors.py _site/v1
 
       - name: Deploy to Codeberg Pages
-        uses: https://codeberg.org/git-pages/action@v2
+        # Official action: https://codeberg.org/git-pages/action
+        # Site URL matches this repo (wildcard-domain "matching" case),
+        # so the automatic token forgejo.token is sufficient.
+        uses: actions/git-pages@v2
         with:
           site: https://fts427.codeberg.page/prism-meta-launcher/
-          token: ${{ forge.token }}
+          token: ${{ forgejo.token }}
           source: _site/
+          strict: true
+          comment: ${{ forgejo.sha }}
