@@ -1,0 +1,41 @@
+# Runs on the GitHub MIRROR of this repository (Codeberg's shared runners
+# are chronically queued). Deploys straight to Codeberg Pages via
+# git-pages-cli, bypassing Codeberg Actions entirely.
+#
+# Setup on the GitHub mirror repo (one-time):
+#   Settings > Secrets and variables > Actions > New secret
+#     Name: GIT_PAGES_TOKEN
+#     Value: a Codeberg access token with "repository" write permission
+#            (Codeberg > Settings > Applications > Access tokens)
+
+name: deploy mirror metadata (via GitHub)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Codeberg repo
+        run: git clone --depth 1 https://codeberg.org/FTS427/prism-meta-launcher.git .
+
+      - name: Rewrite download URLs to BMCLAPI mirrors
+        run: python3 scripts/rewrite_mirrors.py . _site/v1
+
+      - name: Verify sha256 chain
+        run: python3 scripts/verify_mirrors.py _site/v1
+
+      - name: Install git-pages-cli
+        run: go install codeberg.org/git-pages/git-pages-cli@latest
+
+      - name: Deploy to Codeberg Pages
+        env:
+          GIT_PAGES_TOKEN: ${{ secrets.GIT_PAGES_TOKEN }}
+        run: |
+          "$(go env GOPATH)/bin/git-pages-cli" \
+            https://fts427.codeberg.page/prism-meta-launcher/ \
+            --upload-dir _site \
+            --token "$GIT_PAGES_TOKEN"
